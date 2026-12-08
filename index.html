@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#21152f">
+  <meta name="description" content="Tom & Jerry: Corrida do Queijo — um jogo de navegador feito em HTML5.">
+  <title>Tom & Jerry — Corrida do Queijo</title>
+  <style>
+    :root {
+      --ink: #fff8e8;
+      --muted: #d4c8dc;
+      --orange: #ffad22;
+      --yellow: #ffe36a;
+      --purple: #21152f;
+      --panel: #30203f;
+      --pink: #ff6688;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 24px 16px 36px;
+      color: var(--ink);
+      font-family: ui-rounded, "Trebuchet MS", Arial, sans-serif;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(255,173,34,.19), transparent 28rem),
+        radial-gradient(circle at 88% 22%, rgba(255,102,136,.13), transparent 24rem),
+        linear-gradient(145deg, #160f22, #2b1938 58%, #171020);
+    }
+    .app { width: min(100%, 1040px); margin: 0 auto; }
+    .topbar { display:flex; align-items:center; justify-content:space-between; gap:14px; margin: 0 0 14px; }
+    .brand { display:flex; align-items:center; gap:12px; }
+    .brand-mark { display:grid; place-items:center; width:48px; height:48px; border-radius:15px; background:linear-gradient(145deg,#ffdc59,#ff9322); box-shadow:0 5px 0 #b95314; font-size:27px; }
+    h1 { margin:0; font-size:clamp(20px,4vw,30px); line-height:1; letter-spacing:-.7px; }
+    .subtitle { margin:5px 0 0; color:var(--muted); font-size:13px; }
+    .tag { border:1px solid rgba(255,255,255,.18); background:rgba(255,255,255,.07); color:#ffe99c; padding:8px 12px; border-radius:999px; font-size:12px; font-weight:800; white-space:nowrap; }
+    .game-shell { padding:12px; border:1px solid rgba(255,255,255,.13); border-radius:24px; background:linear-gradient(145deg,rgba(255,255,255,.11),rgba(255,255,255,.035)); box-shadow:0 24px 65px rgba(0,0,0,.35); }
+    .hud { display:grid; grid-template-columns:repeat(4,1fr) auto; gap:9px; margin-bottom:10px; }
+    .stat { min-width:0; padding:9px 12px; border-radius:13px; background:rgba(12,8,19,.38); border:1px solid rgba(255,255,255,.08); }
+    .stat-label { display:block; color:#c9bace; font-size:10px; font-weight:800; letter-spacing:1px; text-transform:uppercase; }
+    .stat-value { display:block; margin-top:3px; font-size:20px; font-weight:900; line-height:1; color:#fff2bb; }
+    .hud-actions { display:flex; gap:7px; }
+    button { font:inherit; cursor:pointer; border:0; }
+    .small-btn { min-width:43px; padding:0 12px; border-radius:12px; color:var(--ink); background:#493354; border:1px solid rgba(255,255,255,.13); font-weight:800; }
+    .small-btn:hover { background:#60436d; }
+    .stage { position:relative; overflow:hidden; border-radius:16px; border:2px solid rgba(255,226,135,.35); background:#261c31; line-height:0; }
+    canvas { display:block; width:100%; height:auto; aspect-ratio: 960 / 600; }
+    .screen { position:absolute; inset:0; z-index:3; display:flex; align-items:center; justify-content:center; padding:clamp(14px,4vw,34px); background:rgba(18,11,27,.76); backdrop-filter:blur(5px); line-height:normal; }
+    .screen.hidden { display:none; }
+    .intro-card { width:min(100%,620px); overflow:hidden; border-radius:20px; background:#fff4d5; color:#38243d; box-shadow:0 18px 50px rgba(0,0,0,.4); text-align:center; }
+    .hero-image { display:block; width:100%; height:clamp(145px,25vw,245px); object-fit:cover; object-position:center 39%; }
+    .intro-copy { padding:18px 24px 22px; }
+    .intro-copy h2 { margin:0 0 7px; color:#d82e25; font-size:clamp(23px,4vw,35px); text-transform:uppercase; letter-spacing:.5px; }
+    .intro-copy p { margin:0 auto 14px; max-width:470px; font-size:14px; line-height:1.5; color:#5b4a50; }
+    .primary-btn { padding:13px 28px; border-radius:999px; color:#51220a; background:linear-gradient(180deg,#ffe66c,#ffad24); box-shadow:0 5px 0 #c76616; font-weight:1000; text-transform:uppercase; letter-spacing:.7px; }
+    .primary-btn:hover { transform:translateY(-1px); filter:brightness(1.04); }
+    .primary-btn:active { transform:translateY(3px); box-shadow:0 2px 0 #c76616; }
+    .screen-result .intro-card { padding:30px 24px; }
+    .screen-result h2 { margin:0 0 8px; color:#d82e25; font-size:clamp(26px,5vw,40px); }
+    .screen-result p { color:#5b4a50; line-height:1.5; }
+    .tips { display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px 18px; padding:12px 4px 1px; color:#d4c8dc; font-size:12px; }
+    .tips strong { color:#ffe99c; }
+    .mobile-controls { display:none; justify-content:center; align-items:center; gap:9px; margin:13px auto 0; touch-action:none; }
+    .pad { display:grid; grid-template-columns:repeat(3,52px); grid-template-rows:repeat(2,48px); gap:5px; }
+    .pad button { border-radius:12px; color:#fff5d7; background:linear-gradient(145deg,#62436f,#3d2a4c); border:1px solid rgba(255,255,255,.16); font-size:22px; font-weight:900; box-shadow:0 3px 0 #160f22; touch-action:none; }
+    .pad button:active, .pad button.pressed { background:#a45a76; transform:translateY(2px); box-shadow:0 1px 0 #160f22; }
+    .pad .up { grid-column:2; grid-row:1; }
+    .pad .left { grid-column:1; grid-row:2; }
+    .pad .down { grid-column:2; grid-row:2; }
+    .pad .right { grid-column:3; grid-row:2; }
+    .touch-hint { align-self:center; max-width:100px; color:#cbbbd2; font-size:11px; line-height:1.35; }
+    .footer { margin:14px 4px 0; color:#a99ab1; text-align:center; font-size:11px; }
+    @media (max-width:700px) {
+      body { padding:14px 9px 26px; }
+      .game-shell { padding:8px; border-radius:18px; }
+      .topbar { align-items:flex-start; }
+      .tag { display:none; }
+      .hud { grid-template-columns:repeat(4,1fr); }
+      .stat { padding:8px 7px; }
+      .stat-label { font-size:8px; letter-spacing:.6px; }
+      .stat-value { font-size:17px; }
+      .hud-actions { grid-column:1/-1; justify-content:flex-end; }
+      .small-btn { min-height:35px; }
+      .mobile-controls { display:flex; }
+      .tips { font-size:11px; }
+    }
+    @media (min-width:701px) and (pointer:coarse) { .mobile-controls { display:flex; } }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">🧀</div>
+        <div>
+          <h1>Tom & Jerry</h1>
+          <p class="subtitle">Corrida do Queijo</p>
+        </div>
+      </div>
+      <div class="tag">UM JOGO DE PERSEGUIÇÃO</div>
+    </header>
+
+    <section class="game-shell" aria-label="Jogo Corrida do Queijo">
+      <div class="hud">
+        <div class="stat"><span class="stat-label">Queijos</span><span class="stat-value" id="score">0 / 10</span></div>
+        <div class="stat"><span class="stat-label">Vidas</span><span class="stat-value" id="lives">❤️❤️❤️</span></div>
+        <div class="stat"><span class="stat-label">Recorde</span><span class="stat-value" id="best">0</span></div>
+        <div class="stat"><span class="stat-label">Nível</span><span class="stat-value" id="level">1</span></div>
+        <div class="hud-actions">
+          <button class="small-btn" id="pauseBtn" type="button" aria-label="Pausar jogo">Ⅱ Pausar</button>
+          <button class="small-btn" id="soundBtn" type="button" aria-label="Ativar ou desativar som">♫ Som</button>
+        </div>
+      </div>
+
+      <div class="stage">
+        <canvas id="game" width="960" height="600" aria-label="Labirinto do jogo. Use as setas para controlar Jerry."></canvas>
+
+        <div class="screen" id="startScreen">
+          <div class="intro-card">
+            <img class="hero-image" src="assets/tom-jerry-banner.webp" alt="Imagem de Tom e Jerry">
+            <div class="intro-copy">
+              <h2>Corrida do Queijo!</h2>
+              <p>Ajude Jerry a pegar <strong>10 queijos</strong> sem ser alcançado pelo Tom. Desvie dos móveis, use os corredores e fique de olho por onde ele vem!</p>
+              <button class="primary-btn" id="startBtn" type="button">Começar jogo</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="screen hidden" id="pauseScreen">
+          <div class="intro-card screen-result">
+            <h2>Jogo pausado</h2>
+            <p>Respire um pouco. Tom também precisa descansar... talvez.</p>
+            <button class="primary-btn" id="resumeBtn" type="button">Continuar</button>
+          </div>
+        </div>
+
+        <div class="screen hidden" id="resultScreen">
+          <div class="intro-card screen-result">
+            <h2 id="resultTitle">Boa!</h2>
+            <p id="resultText">Você conseguiu!</p>
+            <button class="primary-btn" id="againBtn" type="button">Jogar novamente</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="mobile-controls" aria-label="Controles para celular">
+        <div class="pad">
+          <button class="up" data-dir="up" aria-label="Cima">▲</button>
+          <button class="left" data-dir="left" aria-label="Esquerda">◀</button>
+          <button class="down" data-dir="down" aria-label="Baixo">▼</button>
+          <button class="right" data-dir="right" aria-label="Direita">▶</button>
+        </div>
+        <div class="touch-hint">Use as setas para mover o Jerry.</div>
+      </div>
+      <div class="tips">
+        <span><strong>Teclado:</strong> setas ou W A S D</span>
+        <span><strong>Objetivo:</strong> pegue 10 queijos</span>
+        <span><strong>P:</strong> pausar</span>
+      </div>
+    </section>
+    <p class="footer">Jogo de navegador em HTML5 • Feito para publicação no GitHub Pages</p>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+      const canvas = document.getElementById('game');
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, H = canvas.height, TILE = 40, COLS = W / TILE, ROWS = H / TILE;
+      const $ = (id) => document.getElementById(id);
+      const ui = {
+        score: $('score'), lives: $('lives'), best: $('best'), level: $('level'),
+        start: $('startScreen'), pause: $('pauseScreen'), result: $('resultScreen'),
+        resultTitle: $('resultTitle'), resultText: $('resultText'), pauseBtn: $('pauseBtn'), soundBtn: $('soundBtn')
+      };
+
+      // Móveis que formam pequenos corredores no cenário.
+      const furniture = [
+        [5,3],[6,3],[7,3],[5,4],[6,4],[7,4],
+        [13,2],[14,2],[13,3],[14,3],[13,4],[14,4],[13,5],[14,5],
+        [18,5],[19,5],[20,5],[18,6],[19,6],[20,6],
+        [3,9],[4,9],[3,10],[4,10],[3,11],[4,11],
+        [9,10],[10,10],[11,10],[12,10],
+        [16,11],[17,11],[16,12],[17,12]
+      ];
+      const blocked = new Set(furniture.map(([x,y]) => `${x},${y}`));
+      const inside = (x,y) => x > 0 && y > 0 && x < COLS-1 && y < ROWS-1;
+      const walkable = (x,y) => inside(x,y) && !blocked.has(`${x},${y}`);
+      const center = (x,y) => ({x:(x+.5)*TILE, y:(y+.5)*TILE});
+      const toTile = (v) => Math.floor(v / TILE);
+      const keys = Object.create(null);
+      const touch = {up:false,down:false,left:false,right:false};
+      let player, cat, cheese, score=0, lives=3, level=1, best=0;
+      let running=false, paused=false, ended=false, soundOn=true, lastTime=0, catThink=0, catPath=[], invulnerable=0, flash=0;
+      let audioContext=null;
+      try { best = Number(localStorage.getItem('tj-cheese-best') || 0); } catch (_) { best=0; }
+      ui.best.textContent = best;
+
+      function randomFloor(exclude=[]) {
+        const banned = new Set(exclude);
+        const available=[];
+        for(let y=1;y<ROWS-1;y++) for(let x=1;x<COLS-1;x++) {
+          const key=`${x},${y}`;
+          if(walkable(x,y) && !banned.has(key)) available.push({x,y});
+        }
+        return available[Math.floor(Math.random()*available.length)] || {x:2,y:2};
+      }
+      function resetEntities() {
+        const p=center(2,2), c=center(COLS-3,ROWS-3);
+        player={x:p.x,y:p.y,r:12,speed:190};
+        cat={x:c.x,y:c.y,r:15,speed:112+level*8};
+        catPath=[]; catThink=0; invulnerable=1.4;
+        placeCheese();
+      }
+      function placeCheese() {
+        const px=toTile(player.x), py=toTile(player.y), cx=toTile(cat.x), cy=toTile(cat.y);
+        const spot=randomFloor([`${px},${py}`,`${cx},${cy}`]);
+        cheese=center(spot.x,spot.y);
+      }
+      function resetGame() {
+        score=0; lives=3; level=1; paused=false; ended=false; running=true; flash=0;
+        resetEntities();
+        ui.start.classList.add('hidden'); ui.pause.classList.add('hidden'); ui.result.classList.add('hidden');
+        ui.pauseBtn.textContent='Ⅱ Pausar';
+        updateHud();
+      }
+      function updateHud() {
+        ui.score.textContent=`${score} / 10`;
+        ui.lives.textContent='❤️'.repeat(Math.max(0,lives)) || '—';
+        ui.best.textContent=best;
+        ui.level.textContent=level;
+      }
+      function playTone(freq=600,duration=.09,type='sine') {
+        if(!soundOn) return;
+        try {
+          audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
+          const osc=audioContext.createOscillator(), gain=audioContext.createGain();
+          osc.type=type; osc.frequency.setValueAtTime(freq,audioContext.currentTime);
+          gain.gain.setValueAtTime(.07,audioContext.currentTime);
+          gain.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime+duration);
+          osc.connect(gain); gain.connect(audioContext.destination); osc.start(); osc.stop(audioContext.currentTime+duration);
+        } catch (_) { /* Som opcional: o jogo continua mesmo se o navegador bloquear áudio. */ }
+      }
+      function circleHitsWall(x,y,r) {
+        const minX=toTile(x-r), maxX=toTile(x+r), minY=toTile(y-r), maxY=toTile(y+r);
+        for(let ty=minY;ty<=maxY;ty++) for(let tx=minX;tx<=maxX;tx++) {
+          if(walkable(tx,ty)) continue;
+          const left=tx*TILE, top=ty*TILE;
+          const nearX=Math.max(left,Math.min(x,left+TILE));
+          const nearY=Math.max(top,Math.min(y,top+TILE));
+          if((x-nearX)**2+(y-nearY)**2 < r*r) return true;
+        }
+        return false;
+      }
+      function movePlayer(dt) {
+        let dx=(keys.ArrowRight||keys.d||touch.right?1:0)-(keys.ArrowLeft||keys.a||touch.left?1:0);
+        let dy=(keys.ArrowDown||keys.s||touch.down?1:0)-(keys.ArrowUp||keys.w||touch.up?1:0);
+        if(dx && dy) { dx*=Math.SQRT1_2; dy*=Math.SQRT1_2; }
+        const step=player.speed*dt;
+        const nx=player.x+dx*step, ny=player.y+dy*step;
+        if(!circleHitsWall(nx,player.y,player.r)) player.x=nx;
+        if(!circleHitsWall(player.x,ny,player.r)) player.y=ny;
+      }
+      function findPath(startX,startY,targetX,targetY) {
+        const sx=Math.max(1,Math.min(COLS-2,startX)), sy=Math.max(1,Math.min(ROWS-2,startY));
+        const tx=Math.max(1,Math.min(COLS-2,targetX)), ty=Math.max(1,Math.min(ROWS-2,targetY));
+        const start=`${sx},${sy}`, goal=`${tx},${ty}`;
+        const queue=[[sx,sy]], came=new Map([[start,null]]);
+        let found=false;
+        const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+        while(queue.length) {
+          const [x,y]=queue.shift(), key=`${x},${y}`;
+          if(key===goal) {found=true;break;}
+          for(const [dx,dy] of dirs) {
+            const nx=x+dx, ny=y+dy, nk=`${nx},${ny}`;
+            if(walkable(nx,ny) && !came.has(nk)) {came.set(nk,key);queue.push([nx,ny]);}
+          }
+        }
+        if(!found) return [];
+        const path=[]; let cur=goal;
+        while(cur) { const [x,y]=cur.split(',').map(Number); path.push({x,y}); cur=came.get(cur); }
+        return path.reverse();
+      }
+      function moveCat(dt) {
+        catThink-=dt;
+        if(catThink<=0) {
+          catPath=findPath(toTile(cat.x),toTile(cat.y),toTile(player.x),toTile(player.y));
+          catThink=.32;
+        }
+        if(catPath.length>1) {
+          const next=center(catPath[1].x,catPath[1].y);
+          const dx=next.x-cat.x, dy=next.y-cat.y, dist=Math.hypot(dx,dy);
+          const step=cat.speed*dt;
+          if(dist<=step+1) {cat.x=next.x;cat.y=next.y;catPath.shift();}
+          else if(dist>0) {cat.x+=dx/dist*step;cat.y+=dy/dist*step;}
+        } else {
+          const dx=player.x-cat.x, dy=player.y-cat.y, d=Math.hypot(dx,dy)||1;
+          const nx=cat.x+dx/d*cat.speed*dt, ny=cat.y+dy/d*cat.speed*dt;
+          if(!circleHitsWall(nx,cat.y,cat.r)) cat.x=nx;
+          if(!circleHitsWall(cat.x,ny,cat.r)) cat.y=ny;
+        }
+      }
+      function update(dt) {
+        if(!running || paused || ended) return;
+        dt=Math.min(dt,.04);
+        invulnerable=Math.max(0,invulnerable-dt);
+        flash=Math.max(0,flash-dt);
+        movePlayer(dt); moveCat(dt);
+        if(Math.hypot(player.x-cheese.x,player.y-cheese.y)<25) {
+          score++; playTone(760,.12,'triangle');
+          if(score>best) {best=score;try{localStorage.setItem('tj-cheese-best',String(best));}catch(_){} }
+          if(score>=10) {finish(true);return;}
+          if(score===5) {level=2;cat.speed=145;}
+          placeCheese(); updateHud();
+        }
+        if(invulnerable===0 && Math.hypot(player.x-cat.x,player.y-cat.y)<player.r+cat.r-3) {
+          lives--; playTone(180,.2,'sawtooth'); updateHud();
+          if(lives<=0) {finish(false);return;}
+          resetEntities(); flash=.25;
+        }
+      }
+      function finish(won) {
+        running=false; ended=true; paused=false;
+        ui.pause.classList.add('hidden'); ui.result.classList.remove('hidden');
+        ui.resultTitle.textContent=won?'Jerry conseguiu!':'Tom pegou o Jerry!';
+        ui.resultText.textContent=won?`Você coletou os 10 queijos e venceu no nível ${level}!`:`Você conseguiu pegar ${score} queijo(s). Tente novamente e use os corredores para escapar!`;
+        updateHud(); playTone(won?900:140,.3,won?'triangle':'sawtooth');
+      }
+      function togglePause() {
+        if(!running || ended) return;
+        paused=!paused;
+        ui.pause.classList.toggle('hidden',!paused);
+        ui.pauseBtn.textContent=paused?'▶ Continuar':'Ⅱ Pausar';
+      }
+
+      function drawBackground() {
+        ctx.fillStyle='#d8ae72'; ctx.fillRect(0,0,W,H);
+        for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++) {
+          const alt=(x+y)%2===0;
+          ctx.fillStyle=alt?'#e8c48a':'#dfb77c'; ctx.fillRect(x*TILE,y*TILE,TILE,TILE);
+          ctx.strokeStyle='rgba(130,82,42,.10)'; ctx.strokeRect(x*TILE,y*TILE,TILE,TILE);
+          if(!inside(x,y)) drawWall(x*TILE,y*TILE);
+        }
+        furniture.forEach(([x,y],i)=>drawFurniture(x*TILE,y*TILE,i));
+        // Corredores iluminados dão um toque de desenho animado.
+        const glow=ctx.createRadialGradient(player.x,player.y,20,player.x,player.y,180);
+        glow.addColorStop(0,'rgba(255,244,173,.10)'); glow.addColorStop(1,'rgba(255,244,173,0)');
+        ctx.fillStyle=glow; ctx.fillRect(0,0,W,H);
+      }
+      function drawWall(x,y) {
+        ctx.fillStyle='#59405a'; ctx.fillRect(x,y,TILE,TILE);
+        ctx.fillStyle='#75566a'; ctx.fillRect(x+2,y+2,TILE-4,7);
+        ctx.strokeStyle='rgba(18,10,28,.35)'; ctx.strokeRect(x+1,y+1,TILE-2,TILE-2);
+      }
+      function drawFurniture(x,y,i) {
+        const palette=['#98533e','#45727a','#9b7041','#55734d','#77609a','#a05a64'];
+        ctx.save(); ctx.shadowColor='rgba(57,32,35,.28)'; ctx.shadowBlur=6; ctx.shadowOffsetY=4;
+        ctx.fillStyle=palette[i%palette.length]; roundRect(ctx,x+3,y+3,TILE-6,TILE-7,7); ctx.fill();
+        ctx.shadowColor='transparent'; ctx.fillStyle='rgba(255,226,174,.22)'; roundRect(ctx,x+7,y+7,TILE-14,6,3); ctx.fill();
+        ctx.strokeStyle='rgba(43,23,32,.45)'; ctx.lineWidth=2; roundRect(ctx,x+3,y+3,TILE-6,TILE-7,7); ctx.stroke();
+        ctx.restore();
+      }
+      function roundRect(c,x,y,w,h,r) {
+        c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r);
+        c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath();
+      }
+      function drawCheese(x,y) {
+        ctx.save(); ctx.translate(x,y); ctx.shadowColor='rgba(80,45,12,.3)'; ctx.shadowBlur=8; ctx.shadowOffsetY=4;
+        ctx.fillStyle='#ffd943'; ctx.strokeStyle='#b8751e'; ctx.lineWidth=2.5;
+        ctx.beginPath(); ctx.moveTo(-14,9); ctx.lineTo(13,8); ctx.lineTo(5,-12); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.shadowColor='transparent'; ctx.fillStyle='#eaa92c';
+        [[-3,0,3],[5,3,2],[-1,-6,2]].forEach(([a,b,r])=>{ctx.beginPath();ctx.arc(a,b,r,0,Math.PI*2);ctx.fill();});
+        ctx.restore();
+      }
+      function drawMouse(x,y,t) {
+        ctx.save(); ctx.translate(x,y); const bob=Math.sin(t*8)*1.5; ctx.translate(0,bob);
+        // Cauda
+        ctx.strokeStyle='#a35c22'; ctx.lineWidth=4; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(-8,7); ctx.quadraticCurveTo(-25,18,-28,5); ctx.stroke();
+        // Orelhas
+        ctx.fillStyle='#a96a30'; ctx.beginPath();ctx.arc(-9,-13,10,0,Math.PI*2);ctx.arc(9,-13,10,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle='#f4a3a0';ctx.beginPath();ctx.arc(-9,-13,5,0,Math.PI*2);ctx.arc(9,-13,5,0,Math.PI*2);ctx.fill();
+        // Corpo e cabeça
+        ctx.fillStyle='#b87535';ctx.beginPath();ctx.ellipse(0,8,11,13,0,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle='#c98a47';ctx.beginPath();ctx.arc(0,-3,13,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle='#fff0d4';ctx.beginPath();ctx.ellipse(0,3,8,6,0,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle='#17121b';ctx.beginPath();ctx.ellipse(-5,-5,2.3,4,0,0,Math.PI*2);ctx.ellipse(5,-5,2.3,4,0,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle='#ed6686';ctx.beginPath();ctx.arc(0,1,2,0,Math.PI*2);ctx.fill();
+        ctx.restore();
+      }
+      function drawCat(x,y,t) {
+        ctx.save(); ctx.translate(x,y); const bob=Math.sin(t*7)*1.2; ctx.translate(0,bob);
+        // Cauda
+        ctx.strokeStyle='#777d87'; ctx.lineWidth=7; ctx.lineCap='round'; ctx.beginPath();ctx.moveTo(-8,9);ctx.bezierCurveTo(-23,16,-27,-3,-19,-10);ctx.stroke();
+        // Orelhas e cabeça
+        ctx.fillStyle='#858c98'; ctx.beginPath();ctx.moveTo(-13,-10);ctx.lineTo(-17,-27);ctx.lineTo(-3,-18);ctx.closePath();ctx.moveTo(13,-10);ctx.lineTo(18,-27);ctx.lineTo(4,-18);ctx.closePath();ctx.fill();
+        ctx.fillStyle='#f1a4a2';ctx.beginPath();ctx.moveTo(-13,-14);ctx.lineTo(-14,-23);ctx.lineTo(-6,-18);ctx.closePath();ctx.moveTo(13,-14);ctx.lineTo(15,-23);ctx.lineTo(7,-18);ctx.closePath();ctx.fill();
+        ctx.fillStyle='#858c98';ctx.beginPath();ctx.ellipse(0,4,16,17,0,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle='#dce0e2';ctx.beginPath();ctx.ellipse(-5,8,8,7,0,0,Math.PI*2);ctx.ellipse(5,8,8,7,0,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle='#b8df65';ctx.beginPath();ctx.ellipse(-6,-3,4,7,0,0,Math.PI*2);ctx.ellipse(6,-3,4,7,0,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle='#17121b';ctx.beginPath();ctx.ellipse(-6,-2,1.7,4,0,0,Math.PI*2);ctx.ellipse(6,-2,1.7,4,0,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle='#30202d';ctx.beginPath();ctx.arc(0,6,2.3,0,Math.PI*2);ctx.fill();
+        ctx.strokeStyle='#e4e5e7';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-3,8);ctx.lineTo(-13,6);ctx.moveTo(3,8);ctx.lineTo(13,6);ctx.stroke();
+        ctx.restore();
+      }
+      function render(time) {
+        drawBackground();
+        if(cheese) drawCheese(cheese.x,cheese.y);
+        const sec=time/1000;
+        if(cat) drawCat(cat.x,cat.y,sec);
+        if(player) {
+          if(invulnerable<=0 || Math.floor(time/90)%2===0) drawMouse(player.x,player.y,sec);
+        }
+        if(flash>0) {ctx.fillStyle=`rgba(255,80,100,${flash*1.2})`;ctx.fillRect(0,0,W,H);}
+        if(paused && !ui.pause.classList.contains('hidden')) { /* A tela HTML cuida da pausa. */ }
+      }
+      function loop(timestamp) {
+        const dt=lastTime ? (timestamp-lastTime)/1000 : 0; lastTime=timestamp;
+        update(dt); render(timestamp); requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+
+      $('startBtn').addEventListener('click',()=>{resetGame();playTone(520,.1);});
+      $('againBtn').addEventListener('click',()=>{resetGame();playTone(520,.1);});
+      $('resumeBtn').addEventListener('click',togglePause);
+      ui.pauseBtn.addEventListener('click',togglePause);
+      ui.soundBtn.addEventListener('click',()=>{soundOn=!soundOn;ui.soundBtn.textContent=soundOn?'♫ Som':'♪ Mudo';if(soundOn)playTone(660,.08);});
+      document.addEventListener('keydown',(e)=>{
+        const k=e.key.length===1?e.key.toLowerCase():e.key;
+        if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
+        keys[k]=true;
+        if(k==='p' && !e.repeat) togglePause();
+        if((k==='Enter'||k===' ') && !running && !ended) resetGame();
+      });
+      document.addEventListener('keyup',(e)=>{const k=e.key.length===1?e.key.toLowerCase():e.key;keys[k]=false;});
+      window.addEventListener('blur',()=>{Object.keys(keys).forEach(k=>keys[k]=false);Object.keys(touch).forEach(k=>touch[k]=false);});
+      document.querySelectorAll('[data-dir]').forEach(btn=>{
+        const dir=btn.dataset.dir;
+        const down=(e)=>{e.preventDefault();touch[dir]=true;btn.classList.add('pressed');};
+        const up=(e)=>{e.preventDefault();touch[dir]=false;btn.classList.remove('pressed');};
+        btn.addEventListener('pointerdown',down);btn.addEventListener('pointerup',up);btn.addEventListener('pointercancel',up);btn.addEventListener('pointerleave',up);
+      });
+      updateHud();
+    })();
+  </script>
+</body>
+</html>
